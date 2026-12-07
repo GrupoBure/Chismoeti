@@ -516,6 +516,7 @@ async function start(){
   if(!profile){guest('🔒 Necesitas tener un perfil vinculado para entrar al blog.');return}
   const manifest=await (await callApi('manifest')).json();
   const recentEditorialPosts = [
+    {"date":"2026-12-07","week_start":"2026-12-07","title":"🎂 ¡Feliz cumpleaños, Marcela Vivanco!","category":"vida","text":"Hoy toca cambiar el chisme por las mañanitas. 🎶 ¡Feliz cumpleaños, Marcela! Que este nuevo año te traiga mucha salud, risas y pretextos para celebrar. Te mandamos un abrazote de parte de las Setinas y los Setinos. ¡Que no falte el pastel! 🎂","order":1},
     {
       "date": "2026-11-26",
       "week_start": "2026-11-23",
