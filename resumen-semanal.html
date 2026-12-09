@@ -23,6 +23,7 @@ main{max-width:1030px;margin:26px auto;padding:0 18px}.back{display:inline-block
 .arcade-target img{height:64px;width:auto;max-width:100%;object-fit:contain;display:block;margin:auto}
 .arcade-target.hit{visibility:hidden;pointer-events:none}
 .arcade-burst{position:fixed;pointer-events:none;z-index:1;width:8px;height:8px;background:#ffe26d;border-radius:2px}
+.dyn-cool-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 20px}.dyn-cool{border:1px solid #ef7586;background:#fff1f3;color:#991b36;border-radius:999px;padding:8px 15px;font-weight:800;font-size:14px;cursor:pointer;transition:background .2s,box-shadow .2s}.dyn-cool[aria-pressed="true"]{background:#a70c32;color:#fff;border-color:#a70c32;box-shadow:0 0 12px #e9385b66}.dyn-cool:disabled{opacity:.6;cursor:wait}.dyn-cool-note{font-size:12px;color:inherit}
 </style><style>
 .week-highlights{display:grid;gap:12px;margin:16px 0 24px;padding-left:24px;max-width:76ch}
 .week-highlights li{padding-left:3px;line-height:1.55}
@@ -217,6 +218,26 @@ function renderHotTopics(root){
  content.append(dates);nav.append(content);root.append(nav);
 }
 let dynamics=[];
+let dynamicUserId=null;
+async function loadDynamicCools(items){
+ if(!items.length)return;
+ const {data,error}=await db.rpc('dynamic_cool_totals',{keys:items.map(x=>x.key)});
+ if(error)throw error;
+ const totals=new Map((data||[]).map(x=>[x.story_key,x]));
+ for(const item of items){const value=totals.get(item.key);item.mine=Boolean(value?.mine);item.total=Number(value?.total||0);item.paint()}
+}
+function makeDynamicCool(card,key){
+ const row=make('div');row.className='dyn-cool-row';
+ const btn=add(row,'button','😎 Cool · …','dyn-cool');btn.type='button';btn.disabled=true;btn.setAttribute('aria-pressed','false');
+ const note=add(row,'span','','dyn-cool-note');note.setAttribute('aria-live','polite');card.append(row);
+ const item={key,mine:false,total:0,paint(){btn.textContent='😎 Cool · '+item.total;btn.setAttribute('aria-pressed',String(item.mine));btn.title=item.mine?'Quitar mi Cool':'Dar Cool';btn.disabled=false;note.textContent=''}};
+ btn.onclick=async()=>{if(btn.disabled||!dynamicUserId)return;btn.disabled=true;note.textContent='Guardando…';try{
+ const result=item.mine?await db.from('dynamic_cools').delete().eq('story_key',key).eq('from_user_id',dynamicUserId):await db.from('dynamic_cools').insert({story_key:key,from_user_id:dynamicUserId});
+ if(result.error&&result.error.code!=='23505')throw result.error;
+ await loadDynamicCools([item]);
+ }catch(error){note.textContent='No se pudo confirmar el Cool. Intenta nuevamente.';btn.disabled=false;console.error(error)}};
+ return item;
+}
 let currentView='';
 function renderBlogNavigation(root){
  const nav=make('nav');nav.className='dyn-nav';nav.setAttribute('aria-label','Secciones del blog');
@@ -226,7 +247,7 @@ function renderBlogNavigation(root){
  root.append(nav);
 }
 function renderDynamics(root){
- const section=make('section');section.id='dinamicas';
+ const section=make('section');section.id='dinamicas';const coolItems=[];
  const hero=make('div');hero.className='dyn-hero';
  add(hero,'div','El lado picante del ChismoETI','dyn-date');
  add(hero,'h2','🔥 Dinámicas');
@@ -242,16 +263,17 @@ function renderDynamics(root){
   add(episode,'p','Contenido para adultos · '+dynamic.participants.length+' participantes','dyn-meta');
   const filter=make('input');filter.type='search';filter.className='dyn-filter';filter.placeholder='Buscar participante…';filter.setAttribute('aria-label','Buscar participante');episode.append(filter);
   const grid=make('div');grid.className='dyn-grid';const cards=[];
-  for(const person of dynamic.participants){
+  for(const [personIndex,person] of dynamic.participants.entries()){
    const card=make('article');card.className='dyn-person';
    add(card,'h3','🌶️ '+person.name);add(card,'div',person.time+' h · '+person.stories.length+' '+(person.stories.length===1?'relato':'relatos'),'dyn-meta');
-   for(const story of person.stories){add(card,'h4',story.title);add(card,'p',story.text)}
+   for(const [storyIndex,story] of person.stories.entries()){add(card,'h4',story.title);add(card,'p',story.text);coolItems.push(makeDynamicCool(card,`${dynamic.date}:${dynamics.indexOf(dynamic)}:${personIndex}:${storyIndex}`))}
    cards.push([person.name.toLocaleLowerCase('es-MX'),card]);grid.append(card);
   }
   filter.addEventListener('input',()=>{const query=filter.value.toLocaleLowerCase('es-MX').trim();for(const [name,card] of cards)card.hidden=!name.includes(query)});
   episode.append(grid);section.append(episode);
  }
  root.append(section);
+ loadDynamicCools(coolItems).catch(error=>{for(const btn of section.querySelectorAll('.dyn-cool')){btn.textContent='😎 Cool · —';btn.disabled=true}for(const note of section.querySelectorAll('.dyn-cool-note'))note.textContent='No se pudieron cargar los Cool. Recarga la página.';console.error(error)});
 }
 window.addEventListener('hashchange',()=>{const next=location.hash==='#dinamicas'?'dinamicas':'blog';if(!$('issues').hidden&&currentView!==next){render();$('issues').scrollIntoView({block:'start'})}});
 function render(){
@@ -585,6 +607,7 @@ async function start(){
   const {data:profile,error:profileErr}=await db.from('perfiles').select('id').eq('user_id',user.id).maybeSingle();
   if(profileErr){status('No pude comprobar tu perfil: '+profileErr.message);return}
   if(!profile){guest('🔒 Necesitas tener un perfil vinculado para entrar al blog.');return}
+  dynamicUserId=user.id;
   const manifest=await (await callApi('manifest')).json();
   dynamics=Array.isArray(manifest.dynamics)?manifest.dynamics:[];
   const manifestPosts = manifest.posts || [];
