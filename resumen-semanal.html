@@ -84,6 +84,22 @@ main{max-width:1320px}
  100%{transform:translate(1.1rem,-13rem);opacity:0}
 }
 @media(prefers-reduced-motion:reduce){.remembrance-hearts-layer{display:none}}
+</style><style>
+#dinamicas{grid-column:1/-1;margin:0 0 24px;padding:clamp(16px,3vw,28px);border:1px solid #f4b6bd;border-radius:20px;background:linear-gradient(135deg,#fff1f3,#fff9ed);color:#47142a}
+#dinamicas .dyn-hero{background:linear-gradient(120deg,#7d1242,#b22646 60%,#d86029);color:white;border-radius:16px;padding:22px;margin-bottom:18px}
+#dinamicas .dyn-hero h2{margin:5px 0 8px;font:700 clamp(26px,5vw,40px)/1.1 Georgia,serif;color:white}
+#dinamicas .dyn-hero p{margin:0;color:#ffebea}
+#dinamicas .dyn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+#dinamicas .dyn-person{border:1px solid #f1d5d6;border-radius:14px;background:#fff;padding:16px;color:#421a2c;overflow-wrap:anywhere}
+#dinamicas .dyn-person h3{margin:0;font-size:1.05rem;color:#8e1649}
+#dinamicas .dyn-person h4{font-size:.95rem;margin:14px 0 5px;color:#9b3625}
+#dinamicas .dyn-person p{margin:0;line-height:1.5}
+#dinamicas .dyn-meta{font-size:.78rem;color:#80576c;margin:4px 0 8px}
+#dinamicas .dyn-filter{width:100%;padding:10px 12px;border:1px solid #d6a2bd;border-radius:10px;background:white;color:#421a2c;margin:12px 0}
+#dinamicas summary{cursor:pointer;font-weight:700;list-style-position:inside}
+#dinamicas .dyn-date{font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:#ffdfd9}
+.dyn-nav{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.dyn-nav a{display:inline-block;padding:10px 15px;border-radius:999px;background:#8e1649;color:white;font-weight:700;text-decoration:none}
 </style></head><body>
 <main><a class="back" href="./index.html">← Volver a Chismoeti</a><div class="paper">
 <header class="masthead"><div class="eyebrow">Generación E-6 · 1997–2000 · Solo registrados</div><h1>El blog del Chismoeti 📰</h1><p class="muted">Una semana, varios chismes. Lo que pasó de verdad, contado como hablamos nosotros. 😂</p></header>
@@ -186,11 +202,39 @@ function renderHotTopics(root){
  }
  content.append(dates);nav.append(content);root.append(nav);
 }
+let dynamics=[];
+function renderDynamics(root){
+ if(!dynamics.length)return;
+ const nav=make('nav');nav.className='dyn-nav';nav.setAttribute('aria-label','Secciones del blog');
+ const dlink=add(nav,'a','🔥 Dinámicas');dlink.href='#dinamicas';
+ const blink=add(nav,'a','📰 Resumen semanal');blink.href='#resumen-semanal';
+ root.append(nav);
+ const section=make('section');section.id='dinamicas';
+ const hero=make('div');hero.className='dyn-hero';add(hero,'div','El lado picante del ChismoETI','dyn-date');add(hero,'h2','🔥 Dinámicas');add(hero,'p','Las historias de la banda, reunidas por persona.');section.append(hero);
+ for(const dynamic of dynamics){
+  const episode=make('details');episode.open=true;
+  add(episode,'summary',dateFmt(dynamic.date)+' · '+dynamic.title);
+  add(episode,'p',dynamic.subtitle);
+  add(episode,'p','Contenido para adultos · '+dynamic.participants.length+' participantes','dyn-meta');
+  const filter=make('input');filter.type='search';filter.className='dyn-filter';filter.placeholder='Buscar participante…';filter.setAttribute('aria-label','Buscar participante');episode.append(filter);
+  const grid=make('div');grid.className='dyn-grid';const cards=[];
+  for(const person of dynamic.participants){
+    const card=make('article');card.className='dyn-person';
+    add(card,'h3','🌶️ '+person.name);add(card,'div',person.time+' h · '+person.stories.length+' '+(person.stories.length===1?'relato':'relatos'),'dyn-meta');
+    for(const story of person.stories){add(card,'h4',story.title);add(card,'p',story.text)}
+    cards.push([person.name.toLocaleLowerCase('es-MX'),card]);grid.append(card);
+  }
+  filter.addEventListener('input',()=>{const query=filter.value.toLocaleLowerCase('es-MX').trim();for(const [name,card] of cards)card.hidden=!name.includes(query)});
+  episode.append(grid);section.append(episode);
+ }
+ root.append(section);
+}
 function render(){
  if(photoObserver)photoObserver.disconnect();
  const root=$('issues');root.replaceChildren();root.className='blog-layout';
+ renderDynamics(root);
  renderHotTopics(root);
- const feed=make("div");feed.className="blog-feed";root.append(feed);
+ const feed=make("div");feed.className="blog-feed";feed.id="resumen-semanal";root.append(feed);
  const photos=[];
  const grouped=new Map();
  for(const post of posts){if(!grouped.has(post.semana_inicio))grouped.set(post.semana_inicio,[]);grouped.get(post.semana_inicio).push(post)}
@@ -515,6 +559,7 @@ async function start(){
   if(profileErr){status('No pude comprobar tu perfil: '+profileErr.message);return}
   if(!profile){guest('🔒 Necesitas tener un perfil vinculado para entrar al blog.');return}
   const manifest=await (await callApi('manifest')).json();
+  dynamics=Array.isArray(manifest.dynamics)?manifest.dynamics:[];
   const recentEditorialPosts = [
     {"date":"2026-12-07","week_start":"2026-12-07","title":"🎂 ¡Feliz cumpleaños, Marcela Vivanco!","category":"vida","text":"Hoy toca cambiar el chisme por las mañanitas. 🎶 ¡Feliz cumpleaños, Marcela! Que este nuevo año te traiga mucha salud, risas y pretextos para celebrar. Te mandamos un abrazote de parte de las Setinas y los Setinos. ¡Que no falte el pastel! 🎂","order":1},
     {
