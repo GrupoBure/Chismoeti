@@ -286,6 +286,16 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cbd5e1;bord
  .flip-page .who,.flip-page .mine{flex:0 0 auto}
  .flip-page .mine{margin-top:6px}
 }
+
+/* Apoyo voluntario ChismoETI */
+.chismo-support{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 16px;padding:10px 14px;border:1px solid #ffbf35;border-radius:14px;background:linear-gradient(115deg,#fff04a,#ffcb26 47%,#ff8c39 80%,#ff6574);box-shadow:0 4px 14px rgba(249,115,22,.18);color:#431407;font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.4}
+.chismo-support strong{font-size:14px;display:block;color:#431407}
+.chismo-support small{font-size:12px;display:block;color:#54240b}
+.chismo-support-link{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-height:40px;padding:8px 13px;border:1px solid #fff;border-radius:10px;background:#fff9d9;color:#431407!important;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 2px 5px #9a341e33}
+.chismo-support-link:hover{background:#fff}
+.chismo-support-link:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+@media(max-width:480px){.chismo-support{flex-wrap:wrap;gap:8px;padding:10px 12px}.chismo-support-link{flex:1;text-align:center}}
+
 </style>
 </head>
 <body>
@@ -295,6 +305,11 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cbd5e1;bord
     <div class="actions"><a class="btn secondary" href="./index.html">← Volver</a><button id="goUpload" class="btn">📷 Agregar recuerdo</button></div>
   </div>
   
+
+<aside class="chismo-support" aria-label="Apoyo voluntario a ChismoETI">
+  <div><strong>☕ El chisme es gratis, ¡pero los servidores no!</strong><small>Apoya a Supabase y Kael. Tu aportación es 100% voluntaria.</small></div>
+  <a class="chismo-support-link" href="https://buymeacoffee.com/alaswing44v" target="_blank" rel="noopener noreferrer">Invítame un cafecito ↗</a>
+</aside>
   <section id="album" class="album">
     <div id="filters" class="filters"></div>
     <div id="peopleNav" class="people-nav"></div>
