@@ -261,14 +261,16 @@ footer{padding:28px 0 10px;color:var(--muted);text-align:center;font-size:13px}
 .profile-list .card > :not(.avatar){grid-column:2;justify-self:start;max-width:100%;overflow-wrap:anywhere}
 
 /* Aportaciones voluntarias a ChismoETI */
-.support-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;margin:0 0 22px;border:1px solid #e9d9af;background:linear-gradient(120deg,#fffdf5,#fff);border-radius:20px}
-.support-card h2{font-size:19px;margin:0 0 4px;color:#78350f}
-.support-card p{margin:0;line-height:1.5;font-size:14px;color:#475569}
-.support-card small{display:block;color:#64748b;margin-top:5px}
-.support-coffee{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:#ffdd00;color:#191919;font-weight:750;padding:12px 18px;border-radius:12px;white-space:nowrap;min-height:44px}
-.support-coffee:hover{background:#f5ce00}
+.support-card{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:23px 24px;margin:0 0 22px;border:2px solid #ffbe36;background:linear-gradient(120deg,#fff04a 0%,#ffcb26 40%,#ff8c39 76%,#ff596a 100%);border-radius:22px;box-shadow:0 9px 25px rgba(249,115,22,.28),inset 0 1px 0 rgba(255,255,255,.85)}
+.support-card::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.76),transparent 52%),linear-gradient(155deg,transparent 52%,rgba(255,255,255,.16) 53%,transparent 76%)}
+.support-card h2{font-size:clamp(22px,3vw,27px);margin:0 0 6px;color:#431407;font-weight:850;letter-spacing:-.025em}
+.support-card p{margin:0;line-height:1.5;font-size:15px;color:#431407;font-weight:550}
+.support-card small{display:block;color:#5c250c;margin-top:7px;font-size:12px;font-weight:650}
+.support-coffee{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:linear-gradient(145deg,#fff,#fff6b7);color:#431407;font-weight:850;font-size:16px;padding:14px 22px;border-radius:14px;border:2px solid #fff;box-shadow:0 5px 0 #c45416,0 8px 23px rgba(154,52,18,.25);white-space:nowrap;min-height:48px;transition:transform .18s,box-shadow .18s}
+.support-coffee:hover{transform:translateY(-2px);box-shadow:0 7px 0 #c45416,0 10px 25px rgba(154,52,18,.3)}
 .support-coffee:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
-@media(max-width:600px){.support-card{flex-direction:column;align-items:stretch;padding:16px}.support-coffee{white-space:normal;text-align:center}}
+@media(max-width:600px){.support-card{flex-direction:column;align-items:stretch;padding:19px;gap:14px}.support-coffee{white-space:normal;text-align:center}}
+@media(prefers-reduced-motion:reduce){.support-coffee{transition:none}.support-coffee:hover{transform:none}}
 
 </style>
 <style>
@@ -313,7 +315,7 @@ footer{padding:28px 0 10px;color:var(--muted);text-align:center;font-size:13px}
   <section class="support-card" aria-labelledby="supportTitle">
     <div>
       <h2 id="supportTitle">❤️ Apoya a ChismoETI</h2>
-      <p>El chisme es gratis, ¡pero los servidores no! 😂 Si te gusta este espacio, puedes ayudarnos a cubrir los gastos de Supabase y mantener viva nuestra comunidad.</p>
+      <p>El chisme es gratis, ¡pero los servidores no! 😂 Invítanos un cafecito y ayúdanos a cubrir los gastos de <strong>Supabase y Kael</strong>, para que ChismoETI siga creciendo y nuestra comunidad siga conectada.</p>
       <small>100% voluntario. ChismoETI seguirá siendo gratuito para todos.</small>
     </div>
     <a class="support-coffee" href="https://buymeacoffee.com/alaswing44v" target="_blank" rel="noopener noreferrer">☕ Invítame un cafecito ↗</a>
