@@ -24,6 +24,16 @@ main{max-width:1030px;margin:26px auto;padding:0 18px}.back{display:inline-block
 .arcade-target.hit{visibility:hidden;pointer-events:none}
 .arcade-burst{position:fixed;pointer-events:none;z-index:1;width:8px;height:8px;background:#ffe26d;border-radius:2px}
 .dyn-cool-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 20px}.dyn-cool{border:1px solid #ef7586;background:#fff1f3;color:#991b36;border-radius:999px;padding:8px 15px;font-weight:800;font-size:14px;cursor:pointer;transition:background .2s,box-shadow .2s}.dyn-cool[aria-pressed="true"]{background:#a70c32;color:#fff;border-color:#a70c32;box-shadow:0 0 12px #e9385b66}.dyn-cool:disabled{opacity:.6;cursor:wait}.dyn-cool-note{font-size:12px;color:inherit}
+
+/* Apoyo voluntario ChismoETI */
+.chismo-support{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 16px;padding:10px 14px;border:1px solid #ffbf35;border-radius:14px;background:linear-gradient(115deg,#fff04a,#ffcb26 47%,#ff8c39 80%,#ff6574);box-shadow:0 4px 14px rgba(249,115,22,.18);color:#431407;font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.4}
+.chismo-support strong{font-size:14px;display:block;color:#431407}
+.chismo-support small{font-size:12px;display:block;color:#54240b}
+.chismo-support-link{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-height:40px;padding:8px 13px;border:1px solid #fff;border-radius:10px;background:#fff9d9;color:#431407!important;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 2px 5px #9a341e33}
+.chismo-support-link:hover{background:#fff}
+.chismo-support-link:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+@media(max-width:480px){.chismo-support{flex-wrap:wrap;gap:8px;padding:10px 12px}.chismo-support-link{flex:1;text-align:center}}
+
 </style><style>
 .week-highlights{display:grid;gap:12px;margin:16px 0 24px;padding-left:24px;max-width:76ch}
 .week-highlights li{padding-left:3px;line-height:1.55}
@@ -118,6 +128,11 @@ main{max-width:1320px}
 </style></head><body>
 <main><a class="back" href="./index.html">← Volver a Chismoeti</a><div class="paper">
 <header class="masthead"><div class="eyebrow">Generación E-6 · 1997–2000 · Solo registrados</div><h1>El blog del Chismoeti 📰</h1><p class="muted">Una semana, varios chismes. Lo que pasó de verdad, contado como hablamos nosotros. 😂</p></header>
+
+<aside class="chismo-support" aria-label="Apoyo voluntario a ChismoETI">
+  <div><strong>☕ El chisme es gratis, ¡pero los servidores no!</strong><small>Apoya a Supabase y Kael. Tu aportación es 100% voluntaria.</small></div>
+  <a class="chismo-support-link" href="https://buymeacoffee.com/alaswing44v" target="_blank" rel="noopener noreferrer">Invítame un cafecito ↗</a>
+</aside>
 <div id="status" class="notice" role="status">🔒 Comprobando tu sesión y tu perfil…</div>
 <div id="guest" hidden><p>Para leer los resúmenes necesitas entrar con tu correo y tener un perfil vinculado en Chismoeti.</p><a class="btn" href="./index.html">Entrar a Chismoeti</a></div>
 <div id="issues" hidden></div>
