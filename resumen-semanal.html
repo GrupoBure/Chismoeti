@@ -256,32 +256,78 @@ body>main>.paper{background:linear-gradient(180deg,#f9f3ffcc,#efe5f0a3 650px);bo
  opacity:.67;
 }
 .disco-bola{
- position:relative;width:clamp(74px,12vw,112px);aspect-ratio:1;border-radius:50%;overflow:hidden;
- background:radial-gradient(circle at 31% 25%,#fff 2%,#dcc9fa 24%,#7863a9 60%,#31294e 91%);
- box-shadow:0 0 35px #dec0ff9c,inset 0 0 17px #ffffff62;
+ position:relative;width:clamp(126px,19vw,204px);aspect-ratio:1;margin:9px 0 4px;
+ border-radius:50%;background:radial-gradient(circle at 31% 25%,#fff 2%,#dcc9fa 24%,#7863a9 60%,#31294e 91%);
+ box-shadow:0 0 48px #d1a2ff91,0 0 100px #8b65e070;
 }
 .disco-bola::before{
- content:"";position:absolute;inset:0 0 0 -20%;
- background:
- repeating-linear-gradient(90deg,#2a1d4a96 0 1px,transparent 1px 11px),
- repeating-linear-gradient(0deg,#2a1d4a8c 0 1px,transparent 1px 9px),
- repeating-linear-gradient(128deg,#f1defdb0 0 7px,#9f89d69e 8px 13px,#ffd78b96 14px 20px);
- mask-image:radial-gradient(ellipse at 55% 46%,black 30%,#000d 51%,#0006 74%);
- animation:disco-giro 4s linear infinite;
+ content:"";position:absolute;left:calc(50% - 1px);top:-29px;height:30px;width:2px;
+ background:linear-gradient(#b888e5,#f3d9ff);
 }
-.disco-bola::after{
- content:"";position:absolute;inset:0;background:radial-gradient(circle at 29% 26%,#ffffffec 0 3%,transparent 24%),
- radial-gradient(ellipse at 60% 55%,transparent 42%,#100b3173 100%);pointer-events:none;
-}
-@keyframes disco-giro{to{transform:translateX(11px)}}
+.disco-bola canvas{display:block;width:100%;height:100%;border-radius:50%}
+.disco-bola canvas[hidden]{display:none}
 .fin-de-ano strong{
  position:relative;display:block;line-height:.88;font:900 clamp(49px,9vw,86px)/.9 Georgia,serif;
  letter-spacing:.06em;text-shadow:0 2px 0 #7e5529,0 0 25px #ffd89299;
 }
 .fin-de-ano p{position:relative;margin:0;font-weight:750;font-size:clamp(14px,2.3vw,18px)}
-@media(prefers-reduced-motion:reduce){.disco-bola::before{animation:none}}
+
 </style></head><body>
-<main><a class="back" href="./index.html">← Volver a Chismoeti</a><section class="fin-de-ano" aria-label="Felicitación de Año Nuevo"><div class="disco-bola" aria-hidden="true"></div><strong>2027</strong><p>¡Feliz Año Nuevo, Setinas y Setinos!</p></section><div class="paper">
+<main><a class="back" href="./index.html">← Volver a Chismoeti</a><section class="fin-de-ano" aria-label="Felicitación de Año Nuevo"><div class="disco-bola" aria-hidden="true"><canvas width="408" height="408" hidden></canvas></div><strong>2027</strong><p>¡Feliz Año Nuevo, Setinas y Setinos!</p></section>
+<script>
+(() => {
+ const canvas=document.querySelector('.disco-bola canvas');
+ const ctx=canvas?.getContext('2d');
+ if(!ctx)return;
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const radius=canvas.width/2, tau=2*Math.PI, rows=16, cols=32;
+ const lat=Array.from({length:rows+1},(_,i)=>-Math.PI/2+Math.PI*i/rows);
+ let frame=0, visible=true;
+ const light=Math.hypot(.46,.54,.83);
+ function paint(angle) {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();ctx.translate(radius,radius);
+  ctx.beginPath();ctx.arc(0,0,radius,0,tau);ctx.clip();
+  const shade=ctx.createRadialGradient(-radius*.32,-radius*.39,0,0,0,radius);
+  shade.addColorStop(0,'#c8c4e9');shade.addColorStop(.67,'#524276');shade.addColorStop(1,'#1a1639');
+  ctx.fillStyle=shade;ctx.fillRect(-radius,-radius,radius*2,radius*2);
+  for(let row=0;row<rows;row++){
+   const top=lat[row],bottom=lat[row+1],mid=(top+bottom)/2;
+   for(let col=0;col<cols;col++){
+    const sector=((tau*col/cols+angle+(row%2)*Math.PI/cols+Math.PI*3)%tau)-Math.PI;
+    const from=Math.max(-Math.PI/2,sector),to=Math.min(Math.PI/2,sector+tau/cols);
+    if(from>=to)continue;
+    const face=(from+to)/2, horizontal=Math.cos(mid);
+    const x=horizontal*Math.sin(face),y=Math.sin(mid),z=horizontal*Math.cos(face);
+    const hit=Math.max(0,(-.46*x-.54*y+.83*z)/light);
+    const variation=(Math.sin((row+1)*13.13+col*7.71)+1)*.5;
+    const glow=25+103*hit+57*Math.pow(hit,16)+59*variation;
+    const hue=variation>.81?42:variation<.18?206:257;
+    ctx.fillStyle='hsl('+hue+' 44% '+Math.min(98,glow/2.55)+'%)';
+    ctx.beginPath();
+    for(const [a,b] of [[top,from],[top,to],[bottom,to],[bottom,from]]){
+     ctx.lineTo(radius*Math.cos(a)*Math.sin(b),radius*Math.sin(a));
+    }
+    ctx.closePath();ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#20163b8c';ctx.stroke();
+   }
+  }
+  const rim=ctx.createRadialGradient(0,0,radius*.66,0,0,radius);
+  rim.addColorStop(0,'#18122800');rim.addColorStop(1,'#181228c7');
+  ctx.fillStyle=rim;ctx.fillRect(-radius,-radius,radius*2,radius*2);ctx.restore();
+ }
+ function tick(time){paint(time*tau/11000);frame=requestAnimationFrame(tick);}
+ function sync(){
+  cancelAnimationFrame(frame);
+  if(motion.matches||!visible||document.hidden){paint(.27);return;}
+  frame=requestAnimationFrame(tick);
+ }
+ if('IntersectionObserver' in window){
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();}).observe(canvas);
+ }
+ motion.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
+ paint(.27);canvas.hidden=false;sync();
+})();
+</script><div class="paper">
 <header class="masthead"><div class="eyebrow">Generación E-6 · 1997–2000 · Solo registrados</div><h1>El blog del Chismoeti 📰</h1><p class="muted">Una semana, varios chismes. Lo que pasó de verdad, contado como hablamos nosotros. 😂</p></header>
 
 <aside class="chismo-support" aria-label="Apoyo voluntario a ChismoETI">
