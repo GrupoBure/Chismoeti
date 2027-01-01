@@ -249,11 +249,31 @@ body>main>.paper{background:linear-gradient(180deg,#f9f3ffcc,#efe5f0a3 650px);bo
  overflow:hidden;margin:0 0 16px;padding:19px 12px 21px;border:1px solid #9874ca;border-radius:20px;
  color:#fff3d7;background:radial-gradient(ellipse at 50% 26%,#5e3d98,#221737 69%,#161228);
 }
+.fin-de-ano{isolation:isolate}
+.fin-de-ano::before,.fin-de-ano::after{
+ content:"";position:absolute;inset:-28% -12%;z-index:-1;pointer-events:none;
+}
 .fin-de-ano::before{
- content:"";position:absolute;inset:0;pointer-events:none;
- background:radial-gradient(circle,#fff6d7 0 1px,transparent 2px) 0 0/87px 53px,
- radial-gradient(circle,#edc2ff 0 1px,transparent 3px) 19px 17px/129px 79px;
- opacity:.67;
+ background-image:
+  radial-gradient(circle at 14px 20px,#fff4db 0 1.6px,#ffd98d80 2.4px,transparent 6px),
+  radial-gradient(circle at 53px 10px,#dcd6ff 0 1px,#a681e874 2px,transparent 5px);
+ background-size:143px 83px,103px 61px;
+ opacity:.78;animation:disco-luces-doradas 13s ease-in-out infinite alternate;
+}
+.fin-de-ano::after{
+ background:radial-gradient(circle at 53px 32px,#d4e5ff 0 1.2px,#93a7fa88 2.5px,transparent 6px) 0 0/189px 101px;
+ opacity:.64;animation:disco-luces-azules 16s ease-in-out infinite alternate;
+}
+@keyframes disco-luces-doradas{
+ from{transform:translate(-7%,-10%) rotate(-5deg);opacity:.57}
+ to{transform:translate(7%,10%) rotate(5deg);opacity:.86}
+}
+@keyframes disco-luces-azules{
+ from{transform:translate(8%,-12%) rotate(7deg);opacity:.72}
+ to{transform:translate(-8%,12%) rotate(-7deg);opacity:.46}
+}
+@media(prefers-reduced-motion:reduce){
+ .fin-de-ano::before,.fin-de-ano::after{animation:none}
 }
 .disco-bola{
  position:relative;width:clamp(126px,19vw,204px);aspect-ratio:1;margin:9px 0 4px;
