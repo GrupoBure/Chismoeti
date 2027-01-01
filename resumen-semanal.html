@@ -369,6 +369,7 @@ const make=(tag,value,cls)=>{const el=document.createElement(tag);if(value!==und
 const add=(parent,tag,text,cls)=>{const el=make(tag,text,cls);parent.append(el);return el};
 let posts=[];
 const mediaCache=new Map();
+const mediaPending=new Map();
 let photoObserver;
 function status(msg){$('status').textContent=msg}
 function guest(msg){status(msg);$('guest').hidden=false}
@@ -379,7 +380,7 @@ async function callApi(op,params={}){
  const url=new URL(api);url.searchParams.set('op',op);
  for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
  const response=await fetch(url,{headers:{Authorization:'Bearer '+session.access_token}});
- if(!response.ok){const problem=await response.json().catch(()=>({}));throw new Error(problem.error||'No pude abrir el contenido privado del blog.');}
+ if(!response.ok){const problem=await response.json().catch(()=>({}));const error=new Error(problem.error||'No pude abrir el contenido privado del blog.');error.status=response.status;throw error;}
  return response;
 }
 const photoQuarterTurns=new Map([
@@ -404,11 +405,20 @@ async function rotateForDisplay(blob,turns){
 }
 async function mediaUrl(file){
  if(mediaCache.has(file))return mediaCache.get(file);
- const response=await callApi('media',{file});
- const original=await response.blob();
- const turns=photoQuarterTurns.get(file);
- const display=turns ? await rotateForDisplay(original,turns) : original;
- const url=URL.createObjectURL(display);mediaCache.set(file,url);return url;
+ if(mediaPending.has(file))return mediaPending.get(file);
+ const pending=(async()=>{
+  const response=await callApi('media',{file});
+  const original=await response.blob();
+  const turns=photoQuarterTurns.get(file);
+  const display=turns ? await rotateForDisplay(original,turns) : original;
+  if(mediaPending.get(file)!==pending)throw new Error('La sesión cambió.');
+  const url=URL.createObjectURL(display);
+  mediaCache.set(file,url);
+  return url;
+ })();
+ mediaPending.set(file,pending);
+ try{return await pending}
+ finally{if(mediaPending.get(file)===pending)mediaPending.delete(file)}
 }
 function showImage(url){$('zoomed').src=url;$('lightbox').showModal()}
 $('closeLightbox').onclick=()=>$('lightbox').close();
@@ -870,16 +880,21 @@ async function loadPhotos(photos){
   }
  }
 }
+let blogLoad=0;
+let blogUserId=null;
 async function start(){
+ const load=++blogLoad;
+ blogUserId=null;
+ dynamicUserId=null;
  $('guest').hidden=true;$('issues').hidden=true;status('🔒 Comprobando tu sesión…');
  try{
-  const {data:{user},error:authErr}=await db.auth.getUser();
-  if(authErr||!user){guest('🔒 Para leer el blog necesitas iniciar sesión en Chismoeti.');return}
-  const {data:profile,error:profileErr}=await db.from('perfiles').select('id').eq('user_id',user.id).maybeSingle();
-  if(profileErr){status('No pude comprobar tu perfil: '+profileErr.message);return}
-  if(!profile){guest('🔒 Necesitas tener un perfil vinculado para entrar al blog.');return}
-  dynamicUserId=user.id;
+  const {data:{session}}=await db.auth.getSession();
+  if(load!==blogLoad)return;
+  if(!session?.user){guest('🔒 Para leer el blog necesitas iniciar sesión en Chismoeti.');return}
+  blogUserId=session.user.id;
   const manifest=await (await callApi('manifest')).json();
+  if(load!==blogLoad)return;
+  dynamicUserId=session.user.id;
   dynamics=Array.isArray(manifest.dynamics)?manifest.dynamics:[];
   christmas=Array.isArray(manifest.christmas?.participants)?manifest.christmas:null;
   const manifestPosts = manifest.posts || [];
@@ -890,8 +905,29 @@ async function start(){
   status('✅ Acceso exclusivo para compañeros registrados · '+posts.length+' entradas publicadas.');
   render();
 
- }catch(err){status('⚠️ Error al cargar el blog: '+(err?.message||err));console.error(err)}
+ }catch(err){
+  if(load!==blogLoad)return;
+  blogUserId=null;
+  if(err.status===401||err.status===403){guest('🔒 '+err.message);return}
+  status('⚠️ Error al cargar el blog: '+(err?.message||err));console.error(err)
+ }
 }
-db.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(start,0)});
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_OUT'){
+  for(const url of mediaCache.values())URL.revokeObjectURL(url);
+  mediaCache.clear();
+  mediaPending.clear();
+  $('issues').replaceChildren();
+  $('issues').hidden=true;
+  if($('lightbox').open)$('lightbox').close();
+  $('zoomed').removeAttribute('src');
+  ++blogLoad;
+  blogUserId=null;
+  dynamicUserId=null;
+  setTimeout(start,0);
+ }else if(event==='SIGNED_IN'&&session?.user?.id!==blogUserId){
+  setTimeout(()=>{if(session?.user?.id!==blogUserId)start()},0);
+ }
+});
 start();
 </script></body></html>
