@@ -358,7 +358,7 @@ const pageSize=()=>isMobileAlbum()?2:8;
 function fmtDate(v){if(!v)return"";const[y,m,d]=v.split("-").map(Number);return new Intl.DateTimeFormat("es-MX",{year:"numeric",month:"short",day:"numeric"}).format(new Date(Date.UTC(y,m-1,d)))}
 function fmtCreated(v){try{return new Intl.DateTimeFormat("es-MX",{dateStyle:"medium"}).format(new Date(v))}catch{return""}}
 async function auth(){const{data:{session}}=await client.auth.getSession();user=session?.user||null;profile=null;if(user){const{data}=await client.from("perfiles").select("id,nombre,user_id").eq("user_id",user.id).maybeSingle();profile=data||null}$("authNote").classList.toggle("hidden",!!user);$("form").querySelectorAll("input,textarea,select,button").forEach(x=>x.disabled=!user)}
-async function load(){const{data,error}=await client.from("album_fotos").select("id,created_at,user_id,perfil_id,foto_url,descripcion,categoria,fecha_recuerdo,importado_por,archivo_origen,sha256_origen").order("created_at",{ascending:true});photos=error?[]:(data||[]);const ids=[...new Set(photos.map(x=>x.user_id).filter(Boolean))];let names={};if(ids.length){const{data:p}=await client.from("perfiles").select("user_id,nombre").in("user_id",ids);for(const r of(p||[]))names[r.user_id]=r.nombre}photos=photos.map(p=>({...p,uploader:p.importado_por==="kael"?"😎 Kael":(names[p.user_id]||"Compañero/a")}));apply(filter)}
+async function load(){const{data,error}=await client.from("album_fotos").select("id,created_at,user_id,foto_url,descripcion,categoria,fecha_recuerdo,importado_por").order("created_at",{ascending:true});photos=error?[]:(data||[]);const ids=[...new Set(photos.filter(x=>x.importado_por!=="kael").map(x=>x.user_id).filter(Boolean))];const names=Object.create(null);if(ids.length){const{data:p}=await client.from("perfiles").select("user_id,nombre").in("user_id",ids);for(const r of(p||[]))names[r.user_id]=r.nombre}photos=photos.map(p=>({...p,uploader:p.importado_por==="kael"?"😎 Kael":(names[p.user_id]||"Compañero/a")}));apply(filter)}
 function renderFilters(){$("filters").innerHTML=["Todas","Secundaria","Reencuentro","Grupo","Otros"].map(c=>`<button type="button" class="filter ${c===filter?"active":""}" data-f="${c}">${c}</button>`).join("");$("filters").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>apply(b.dataset.f))}
 function buildSpreads(){
   const groups=new Map();
@@ -790,7 +790,18 @@ function openEdit(id){const p=photos.find(x=>+x.id===id);if(!p||!user||p.user_id
 $("cancelEdit").onclick=()=>{$("editModal").classList.remove("show");editing=null};$("saveEdit").onclick=async()=>{if(!editing)return;const{error}=await client.from("album_fotos").update({descripcion:$("eDesc").value.trim()||null,categoria:$("eCat").value||"Otros",fecha_recuerdo:$("eDate").value||null}).eq("id",editing);if(error)return alert(error.message);$("editModal").classList.remove("show");editing=null;await load()};
 function pathFrom(url){const n="/storage/v1/object/public/album_fotos/",i=url.indexOf(n);return i>=0?decodeURIComponent(url.slice(i+n.length)):null}
 async function removePhoto(id){const p=photos.find(x=>+x.id===id);if(!p||!user||p.user_id!==user.id||!confirm("¿Borrar esta foto del álbum?"))return;const{error}=await client.from("album_fotos").delete().eq("id",id);if(error)return alert(error.message);const path=pathFrom(p.foto_url);if(path)await client.storage.from("album_fotos").remove([path]);await load()}
-client.auth.onAuthStateChange(async()=>{await auth();await load()});(async()=>{await auth();await load()})();
+let albumUserId;
+let albumReload;
+client.auth.onAuthStateChange((_event, session)=>{
+  const nextUserId=session?.user?.id ?? null;
+  if(nextUserId===albumUserId)return;
+  albumUserId=nextUserId;
+  clearTimeout(albumReload);
+  albumReload=setTimeout(async()=>{
+    await auth();
+    await load();
+  },0);
+});
 </script>
 
 </div>
