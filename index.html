@@ -922,7 +922,7 @@ function render() {
 
   grid.innerHTML = filtered.map(p => `
     <article class="card">
-      <div class="avatar">${p.foto_url ? `<img src="${esc(p.foto_url)}" alt="">` : initials(p.nombre)}</div>
+      <div class="avatar">${p.foto_url ? `<img src="${esc(p.foto_url)}" alt="" loading="lazy" decoding="async">` : initials(p.nombre)}</div>
       <h3 class="name">${esc(p.nombre)}</h3>
       <div class="meta">
         ${p.apodo ? `"${esc(p.apodo)}" · ` : ""}
@@ -1574,7 +1574,7 @@ window.openProfile = async function(id) {
     <div class="profile-head">
       <div class="profile-photo ${isOwnProfileId(p.id) && p.foto_url ? "editable" : ""}"
            ${isOwnProfileId(p.id) && p.foto_url ? `onclick="editExistingMainPhoto(${p.id})" title="Editar foto"` : ""}>
-        ${p.foto_url ? `<img src="${esc(p.foto_url)}" alt="">` : initials(p.nombre)}
+        ${p.foto_url ? `<img src="${esc(p.foto_url)}" alt="" loading="lazy" decoding="async">` : initials(p.nombre)}
       </div>
       <div class="profile-title">
         <h2>${esc(p.nombre)}</h2>
