@@ -240,21 +240,48 @@ body>main>.paper {
 .navidad-nieve{
   filter:drop-shadow(0 0 3px #fff9) drop-shadow(0 0 2px #a5244230);
 }
+
+/* Año Nuevo: la decoración queda detrás del contenido. */
+body{background:radial-gradient(ellipse at 50% 0%,#503875 0%,#241a46 44%,#100e25 100%) fixed}
+body>main>.paper{background:linear-gradient(180deg,#f9f3ffcc,#efe5f0a3 650px);border-color:#cfbaf18c}
+.fin-de-ano{
+ position:relative;display:grid;justify-items:center;gap:12px;text-align:center;
+ overflow:hidden;margin:0 0 16px;padding:19px 12px 21px;border:1px solid #9874ca;border-radius:20px;
+ color:#fff3d7;background:radial-gradient(ellipse at 50% 26%,#5e3d98,#221737 69%,#161228);
+}
+.fin-de-ano::before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(circle,#fff6d7 0 1px,transparent 2px) 0 0/87px 53px,
+ radial-gradient(circle,#edc2ff 0 1px,transparent 3px) 19px 17px/129px 79px;
+ opacity:.67;
+}
+.disco-bola{
+ position:relative;width:clamp(74px,12vw,112px);aspect-ratio:1;border-radius:50%;overflow:hidden;
+ background:radial-gradient(circle at 31% 25%,#fff 2%,#dcc9fa 24%,#7863a9 60%,#31294e 91%);
+ box-shadow:0 0 35px #dec0ff9c,inset 0 0 17px #ffffff62;
+}
+.disco-bola::before{
+ content:"";position:absolute;inset:0 0 0 -20%;
+ background:
+ repeating-linear-gradient(90deg,#2a1d4a96 0 1px,transparent 1px 11px),
+ repeating-linear-gradient(0deg,#2a1d4a8c 0 1px,transparent 1px 9px),
+ repeating-linear-gradient(128deg,#f1defdb0 0 7px,#9f89d69e 8px 13px,#ffd78b96 14px 20px);
+ mask-image:radial-gradient(ellipse at 55% 46%,black 30%,#000d 51%,#0006 74%);
+ animation:disco-giro 4s linear infinite;
+}
+.disco-bola::after{
+ content:"";position:absolute;inset:0;background:radial-gradient(circle at 29% 26%,#ffffffec 0 3%,transparent 24%),
+ radial-gradient(ellipse at 60% 55%,transparent 42%,#100b3173 100%);pointer-events:none;
+}
+@keyframes disco-giro{to{transform:translateX(11px)}}
+.fin-de-ano strong{
+ position:relative;display:block;line-height:.88;font:900 clamp(49px,9vw,86px)/.9 Georgia,serif;
+ letter-spacing:.06em;text-shadow:0 2px 0 #7e5529,0 0 25px #ffd89299;
+}
+.fin-de-ano p{position:relative;margin:0;font-weight:750;font-size:clamp(14px,2.3vw,18px)}
+@media(prefers-reduced-motion:reduce){.disco-bola::before{animation:none}}
 </style></head><body>
-<div class="navidad-ambiente" aria-hidden="true">
-  <span class="navidad-nieve"></span>
-  <span class="navidad-esfera" style="--caida:14px;--borde:clamp(13px,3vw,54px);--diametro:46px;--claro:#f48c8c;--color:#c12e46;--oscuro:#7b0921;--giro:-12deg"></span>
-  <span class="navidad-esfera" style="--caida:97px;--borde:1.2vw;--diametro:25px;--claro:#ffd994;--color:#cb8245;--oscuro:#925227;--giro:-18deg"></span>
-  <span class="navidad-esfera navidad-esfera--derecha" style="--caida:15px;--borde:clamp(13px,3vw,54px);--diametro:43px;--claro:#ffd994;--color:#cb8245;--oscuro:#925227;--giro:15deg"></span>
-  <span class="navidad-esfera navidad-esfera--derecha" style="--caida:125px;--borde:1.1vw;--diametro:27px;--claro:#ff919c;--color:#b82346;--oscuro:#750b26;--giro:12deg"></span>
-  <span class="navidad-bota" style="--caida:16px;--borde:clamp(63px,8vw,150px);--giro:14deg"></span>
-  <span class="navidad-bota navidad-bota--derecha" style="--caida:17px;--borde:clamp(65px,8vw,150px);--giro:-14deg"></span>
-  <span class="navidad-destello" style="--x:2%;--y:57%;--espera:-.7s">✦</span>
-  <span class="navidad-destello" style="--x:96%;--y:67%;--espera:-2.4s">✦</span>
-  <span class="navidad-destello" style="--x:3%;--y:83%;--espera:-1.5s">✧</span>
-  <span class="navidad-destello" style="--x:95%;--y:91%;--espera:-.3s">✧</span>
-</div>
-<main><a class="back" href="./index.html">← Volver a Chismoeti</a><div class="paper">
+<main><a class="back" href="./index.html">← Volver a Chismoeti</a><section class="fin-de-ano" aria-label="Felicitación de Año Nuevo"><div class="disco-bola" aria-hidden="true"></div><strong>2027</strong><p>¡Feliz Año Nuevo, Setinas y Setinos!</p></section><div class="paper">
 <header class="masthead"><div class="eyebrow">Generación E-6 · 1997–2000 · Solo registrados</div><h1>El blog del Chismoeti 📰</h1><p class="muted">Una semana, varios chismes. Lo que pasó de verdad, contado como hablamos nosotros. 😂</p></header>
 
 <aside class="chismo-support" aria-label="Apoyo voluntario a ChismoETI">
