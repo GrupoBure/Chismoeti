@@ -1299,75 +1299,18 @@ async function uploadPhoto(file) {
 
 
 
-async function updateVisitCounters() {
-  try {
-    const totalResult = await client
-      .from("visitas")
-      .select("id", { count: "exact", head: true });
-
-    if (totalResult.error) {
-      console.error("Error leyendo visitas totales:", totalResult.error);
-      return;
-    }
-
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-
-    const todayResult = await client
-      .from("visitas")
-      .select("id", { count: "exact", head: true })
-      .gte("created_at", start.toISOString());
-
-    if (todayResult.error) {
-      console.error("Error leyendo visitas de hoy:", todayResult.error);
-      return;
-    }
-
-    visitsTotal.textContent = totalResult.count ?? 0;
-    visitsToday.textContent = todayResult.count ?? 0;
-  } catch (err) {
-    console.error("Excepción leyendo visitas:", err);
-  }
+function visitBrowserId(){try{let id=localStorage.getItem('chismoeti_visit_browser_v2');if(!/^[0-9a-f-]{36}$/i.test(id||'')){id=crypto.randomUUID();localStorage.setItem('chismoeti_visit_browser_v2',id)}return id}catch{return crypto.randomUUID()}}
+const visitBrowser=visitBrowserId();
+let visitPending=null,visitIdentity=null;
+function showVisitCounts(data){if(data){visitsTotal.textContent=data.total??0;visitsToday.textContent=data.hoy??0}}
+async function updateVisitCounters(){if(visitPending)return visitPending; const {data,error}=await client.rpc('chismoeti_visita_contadores');if(!error)showVisitCounts(data);}
+async function registerVisitOnce(){
+ const identity=currentUser?.id||'anonimo';
+ if(visitIdentity===identity)return;
+ if(visitPending){await visitPending;return registerVisitOnce()}
+ visitPending=(async()=>{const {data,error}=await client.rpc('chismoeti_visita_registrar',{p_seccion:'portada',p_navegador:visitBrowser});if(error){console.error('Visita:',error);return}visitIdentity=identity;showVisitCounts(data)})();
+ try{await visitPending}finally{visitPending=null}
 }
-
-async function registerVisitOnce() {
-  const sessionKey = "chismoeti_visit_registered_v1";
-
-  await updateVisitCounters();
-
-  if (sessionStorage.getItem(sessionKey)) return;
-
-  let visitorName = null;
-  let visitorType = "anonimo";
-  let visitorUserId = null;
-
-  if (currentUser) {
-    visitorType = "autenticado";
-    visitorUserId = currentUser.id;
-    visitorName = ownProfile?.nombre || claimableProfile?.nombre || currentUser.email || null;
-  }
-
-  try {
-    const { error } = await client
-      .from("visitas")
-      .insert({
-        user_id: visitorUserId,
-        nombre: visitorName,
-        tipo: visitorType
-      });
-
-    if (error) {
-      console.error("Error registrando visita:", error);
-      return;
-    }
-
-    sessionStorage.setItem(sessionKey, "1");
-    await updateVisitCounters();
-  } catch (err) {
-    console.error("Excepción registrando visita:", err);
-  }
-}
-
 async function refreshAuthState() {
   const { data: { session } } = await client.auth.getSession();
   currentUser = session?.user || null;
@@ -1855,7 +1798,6 @@ client.auth.onAuthStateChange((_event, session) => {
   // diferimos la carga para evitar que se bloquee la sesión.
   setTimeout(async () => {
     await loadProfiles();
-    await updateVisitCounters();
   }, 0);
 });
 document.getElementById("closeProfileBtn").onclick = closeProfile;
