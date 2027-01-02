@@ -882,6 +882,15 @@ async function loadPhotos(photos){
   }
  }
 }
+function visitBrowserId(){try{let id=localStorage.getItem('chismoeti_visit_browser_v2');if(!/^[0-9a-f-]{36}$/i.test(id||'')){id=crypto.randomUUID();localStorage.setItem('chismoeti_visit_browser_v2',id)}return id}catch{return crypto.randomUUID()}}
+const visitBrowser=visitBrowserId();
+let blogVisitIdentity=null;
+async function registerBlogVisit(owner){
+ if(blogVisitIdentity===owner)return;
+ blogVisitIdentity=owner;
+ const {error}=await db.rpc('chismoeti_visita_registrar',{p_seccion:'blog',p_navegador:visitBrowser});
+ if(error){blogVisitIdentity=null;console.warn('Visita al blog:',error.message);}
+}
 let blogLoad=0;
 let blogUserId=null;
 
@@ -915,7 +924,7 @@ $('gala-open').onclick=async()=>{
   galaDocument=source;
   const frame=document.createElement('iframe');frame.title='Gala Setinos y juegos';frame.setAttribute('sandbox','allow-scripts');frame.style.cssText='border:0;width:100%;height:100%;display:block';
   // Sources open only from the trusted parent; no external navigation inside the sandbox.
-  frame.srcdoc=source.replace(/href="https?:[^"]+"/g,'href="#"');
+  frame.srcdoc=source.replace(/href="https?:[^"]+"/g,'href="#"').replace(/<\/body>/i, "<script>document.addEventListener('click',function(e){const a=e.target.closest?.('a[href]');if(!a)return;const href=a.getAttribute('href');if(!href||!href.startsWith('#'))return;e.preventDefault();if(href==='#')return;let id;try{id=decodeURIComponent(href.slice(1))}catch{return}const target=document.getElementById(id);if(target){target.scrollIntoView({behavior:'smooth',block:'start'});}},true);<\/script>"+'</body>');
   galaFrame=frame;$('gala-host').replaceChildren(frame);$('gala-status').hidden=true;
  }catch(e){if(run===galaGeneration)$('gala-status').textContent=e.message;}
 };
@@ -951,6 +960,7 @@ async function start(){
   status('✅ Acceso exclusivo para compañeros registrados · '+posts.length+' entradas publicadas.');
   $('gala-entry').hidden=false;
   render();
+  void registerBlogVisit(session.user.id);
 
  }catch(err){
   if(load!==blogLoad)return;
@@ -961,6 +971,7 @@ async function start(){
 }
 db.auth.onAuthStateChange((event,session)=>{
  if(event==='SIGNED_OUT'){
+  blogVisitIdentity=null;
   closeGala(true);
   for(const url of mediaCache.values())URL.revokeObjectURL(url);
   mediaCache.clear();
