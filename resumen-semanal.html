@@ -895,7 +895,7 @@ let blogLoad=0;
 let blogUserId=null;
 
 const galaApi='https://ojetnxragvscilqvdvqb.supabase.co/functions/v1/setinos-gala';
-const galaOps=new Set(['profile','rosca_state','rosca_cut','quiz_board','quiz_save','proof_list','proof_save','proof_media','proof_review']);
+const galaOps=new Set(['momentos_vistos','momento_visto','profile','rosca_state','rosca_cut','quiz_board','quiz_save','proof_list','proof_save','proof_media','proof_review']);
 let galaFrame=null,galaOwner=null,galaGeneration=0,galaDocument=null;
 function closeGala(clear=false){
  ++galaGeneration;galaFrame?.remove();galaFrame=null;
@@ -904,9 +904,30 @@ function closeGala(clear=false){
 }
 $('gala-close').onclick=()=>closeGala();
 $('gala-modal').addEventListener('close',()=>{if(galaFrame){galaFrame.remove();galaFrame=null;++galaGeneration;}});
+async function galaProgress(op,data,owner){
+ const key='chismoeti.gala2026.vistos.v1.'+owner;
+ const valid=x=>Number.isInteger(x)&&x>=0&&x<10;
+ let local=[];try{const saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved))local=saved.filter(valid)}catch{}
+ const remember=items=>{try{const latest=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(latest))local.push(...latest.filter(valid))}catch{} local=[...new Set([...local,...items.filter(valid)])];try{localStorage.setItem(key,JSON.stringify(local))}catch{}};
+ if(op==='momento_visto'){
+  const i=data?.index;if(!valid(i))throw new Error('Momento inválido.');
+  remember([i]);
+  const {error}=await db.from('gala_momentos_vistos').upsert({user_id:owner,momento:i},{onConflict:'user_id,momento',ignoreDuplicates:true});
+  if(error)return {vistos:local,sincronizado:false};
+  return {vistos:local,sincronizado:true};
+ }
+ const {data:rows,error}=await db.from('gala_momentos_vistos').select('momento').eq('user_id',owner);
+ if(error)return {vistos:local,sincronizado:false};
+ const remote=new Set((rows||[]).map(r=>r.momento).filter(valid));
+ remember([...remote]);
+ const missing=local.filter(i=>!remote.has(i));
+ if(missing.length){const {error:syncError}=await db.from('gala_momentos_vistos').upsert(missing.map(i=>({user_id:owner,momento:i})),{onConflict:'user_id,momento',ignoreDuplicates:true});if(syncError)return {vistos:local,sincronizado:false};}
+ return {vistos:local,sincronizado:true};
+}
 async function galaRequest(op,data,owner){
  const {data:{session}}=await db.auth.getSession();
  if(!session?.access_token||session.user.id!==owner||blogUserId!==owner)throw new Error('Inicia sesión de nuevo.');
+ if(op==='momentos_vistos'||op==='momento_visto')return galaProgress(op,data,owner);
  const response=await fetch(galaApi+'?op='+encodeURIComponent(op),{method:op==='gala'?'GET':'POST',headers:{Authorization:'Bearer '+session.access_token,...(op==='gala'?{}:{'Content-Type':'application/json'})},...(op==='gala'?{}:{body:JSON.stringify(data||{})}),cache:'no-store'});
  if(!response.ok){const err=await response.json().catch(()=>({}));throw new Error(err.error||'No pude conectar con la gala.');}
  return op==='gala'?response.text():response.json();
@@ -924,7 +945,7 @@ $('gala-open').onclick=async()=>{
   galaDocument=source;
   const frame=document.createElement('iframe');frame.title='Gala Setinos y juegos';frame.setAttribute('sandbox','allow-scripts');frame.style.cssText='border:0;width:100%;height:100%;display:block';
   // Sources open only from the trusted parent; no external navigation inside the sandbox.
-  frame.srcdoc=source.replace(/href="https?:[^"]+"/g,'href="#"').replace(/<\/body>/i, "<script>document.addEventListener('click',function(e){const a=e.target.closest?.('a[href]');if(!a)return;const href=a.getAttribute('href');if(!href||!href.startsWith('#'))return;e.preventDefault();if(href==='#')return;let id;try{id=decodeURIComponent(href.slice(1))}catch{return}const target=document.getElementById(id);if(target){target.scrollIntoView({behavior:'smooth',block:'start'});}},true);document.addEventListener('click',function(e){const button=e.target.closest?.('button[type=submit],input[type=submit]');if(!button||!button.form)return;e.preventDefault();if(!button.disabled&&button.form.reportValidity())button.form.dispatchEvent(new SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:button}));},true);<\/script>"+'</body>');
+  frame.srcdoc=source.replace("discovered.add(index);","if(!discovered.has(index)){discovered.add(index);gala('momento_visto',{index}).then(applyGalaProgress).catch(()=>{document.querySelector('#counter').title='No se pudo sincronizar; vuelve a abrir la gala.';});}").replace("cards.forEach((card, index) => {","function applyGalaProgress(p){\n if(!Array.isArray(p?.vistos))return;\n for(const i of p.vistos){if(!Number.isInteger(i)||!cards[i])continue;discovered.add(i);cards[i].dataset.opened='true';cards[i].querySelector('.open-card').textContent='Volver a ver';}\n document.querySelector('progress').value=discovered.size;\n const counter=document.querySelector('#counter');\n counter.textContent=discovered.size+' de '+cards.length+' abiertos';\n counter.title=p.sincronizado?'Progreso guardado en tu perfil':'Progreso local; se sincronizará al volver a abrir la gala.';\n document.querySelector('#complete').hidden=discovered.size!==cards.length;\n}\ngala('momentos_vistos').then(applyGalaProgress).catch(()=>{document.querySelector('#counter').title='No se pudo cargar el progreso; vuelve a abrir la gala.';});\ncards.forEach((card, index) => {").replace(/href="https?:[^"]+"/g,'href="#"').replace(/<\/body>/i, "<script>document.addEventListener('click',function(e){const a=e.target.closest?.('a[href]');if(!a)return;const href=a.getAttribute('href');if(!href||!href.startsWith('#'))return;e.preventDefault();if(href==='#')return;let id;try{id=decodeURIComponent(href.slice(1))}catch{return}const target=document.getElementById(id);if(target){target.scrollIntoView({behavior:'smooth',block:'start'});}},true);document.addEventListener('click',function(e){const button=e.target.closest?.('button[type=submit],input[type=submit]');if(!button||!button.form)return;e.preventDefault();if(!button.disabled&&button.form.reportValidity())button.form.dispatchEvent(new SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:button}));},true);<\/script>"+'</body>');
   galaFrame=frame;$('gala-host').replaceChildren(frame);$('gala-status').hidden=true;
  }catch(e){if(run===galaGeneration)$('gala-status').textContent=e.message;}
 };
