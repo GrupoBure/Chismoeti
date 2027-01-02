@@ -356,6 +356,8 @@ body>main>.paper{background:linear-gradient(180deg,#f9f3ffcc,#efe5f0a3 650px);bo
 </aside>
 <div id="status" class="notice" role="status">🔒 Comprobando tu sesión y tu perfil…</div>
 <div id="guest" hidden><p>Para leer los resúmenes necesitas entrar con tu correo y tener un perfil vinculado en Chismoeti.</p><a class="btn" href="./index.html">Entrar a Chismoeti</a></div>
+<div id="gala-entry" hidden style="margin:12px 0"><button type="button" class="btn" id="gala-open" style="background:linear-gradient(115deg,#662bd4,#c01c7e);color:white;border:0;box-shadow:0 4px 16px #722ca840;padding:12px 20px;border-radius:999px;font-weight:800">🎉 Mejores momentos Setinos 2026 · Juegos y retos</button></div>
+<dialog id="gala-modal" aria-label="Gala Setinos 2026 y actividades 2027" style="width:min(1320px,96vw);max-width:none;height:94dvh;max-height:none;padding:0;border:1px solid #8539bf;border-radius:18px;background:#20143a;color:#fff;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#20143a;color:white"><strong>🎉 Gala Setinos</strong><button type="button" id="gala-close" class="btn">Cerrar ✕</button></div><p id="gala-status" role="status" style="padding:12px;margin:0"></p><div id="gala-host" style="height:calc(100% - 57px)"></div></dialog>
 <div id="issues" hidden></div>
 
 <footer class="footer">El blog del Chismoeti · Solo perfiles vinculados · El chat original no se publica.</footer>
@@ -882,9 +884,53 @@ async function loadPhotos(photos){
 }
 let blogLoad=0;
 let blogUserId=null;
+
+const galaApi='https://ojetnxragvscilqvdvqb.supabase.co/functions/v1/setinos-gala';
+const galaOps=new Set(['profile','rosca_state','rosca_cut','quiz_board','quiz_save','proof_list','proof_save','proof_media','proof_review']);
+let galaFrame=null,galaOwner=null,galaGeneration=0,galaDocument=null;
+function closeGala(clear=false){
+ ++galaGeneration;galaFrame?.remove();galaFrame=null;
+ if($('gala-modal').open)$('gala-modal').close();
+ if(clear){galaDocument=null;galaOwner=null;$('gala-entry').hidden=true;}
+}
+$('gala-close').onclick=()=>closeGala();
+$('gala-modal').addEventListener('close',()=>{if(galaFrame){galaFrame.remove();galaFrame=null;++galaGeneration;}});
+async function galaRequest(op,data,owner){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session?.access_token||session.user.id!==owner||blogUserId!==owner)throw new Error('Inicia sesión de nuevo.');
+ const response=await fetch(galaApi+'?op='+encodeURIComponent(op),{method:op==='gala'?'GET':'POST',headers:{Authorization:'Bearer '+session.access_token,...(op==='gala'?{}:{'Content-Type':'application/json'})},...(op==='gala'?{}:{body:JSON.stringify(data||{})}),cache:'no-store'});
+ if(!response.ok){const err=await response.json().catch(()=>({}));throw new Error(err.error||'No pude conectar con la gala.');}
+ return op==='gala'?response.text():response.json();
+}
+$('gala-open').onclick=async()=>{
+ if(!blogUserId||$('gala-modal').open)return;
+ const owner=blogUserId,run=++galaGeneration;
+ if(galaOwner!==owner){galaOwner=owner;galaDocument=null;}
+ $('gala-status').hidden=false;$('gala-status').textContent='Kael está preparando la gala…';
+ $('gala-modal').showModal();
+ try{
+  const source=galaDocument||await galaRequest('gala',{},owner);
+  if(run!==galaGeneration||!$('gala-modal').open||blogUserId!==owner)return;
+  if(!source.includes('setinos-gala-v11'))throw new Error('La edición privada no está disponible.');
+  galaDocument=source;
+  const frame=document.createElement('iframe');frame.title='Gala Setinos y juegos';frame.setAttribute('sandbox','allow-scripts');frame.style.cssText='border:0;width:100%;height:100%;display:block';
+  // Sources open only from the trusted parent; no external navigation inside the sandbox.
+  frame.srcdoc=source.replace(/href="https?:[^"]+"/g,'href="#"');
+  galaFrame=frame;$('gala-host').replaceChildren(frame);$('gala-status').hidden=true;
+ }catch(e){if(run===galaGeneration)$('gala-status').textContent=e.message;}
+};
+window.addEventListener('message',async e=>{
+ const frame=galaFrame,owner=galaOwner,run=galaGeneration,d=e.data;
+ if(!frame||e.source!==frame.contentWindow||e.origin!=='null'||!d||d.channel!=='setinos-gala-v11'||!Number.isSafeInteger(d.id)||!galaOps.has(d.op))return;
+ const reply={channel:'setinos-gala-v11',id:d.id};
+ try{reply.value=await galaRequest(d.op,d.data,owner)}catch(err){reply.error=err.message;}
+ if(frame===galaFrame&&run===galaGeneration&&blogUserId===owner)frame.contentWindow.postMessage(reply,'*');
+});
+
 async function start(){
  const load=++blogLoad;
  blogUserId=null;
+ closeGala(true);
  dynamicUserId=null;
  $('guest').hidden=true;$('issues').hidden=true;status('🔒 Comprobando tu sesión…');
  try{
@@ -903,6 +949,7 @@ async function start(){
    texto:post.text,orden:post.order,hora:post.time||'',photos:post.photos||[],reactions:post.reactions||[],illustration:post.illustration
   })).sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.hora.localeCompare(a.hora)||b.orden-a.orden);
   status('✅ Acceso exclusivo para compañeros registrados · '+posts.length+' entradas publicadas.');
+  $('gala-entry').hidden=false;
   render();
 
  }catch(err){
@@ -914,6 +961,7 @@ async function start(){
 }
 db.auth.onAuthStateChange((event,session)=>{
  if(event==='SIGNED_OUT'){
+  closeGala(true);
   for(const url of mediaCache.values())URL.revokeObjectURL(url);
   mediaCache.clear();
   mediaPending.clear();
