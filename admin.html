@@ -30,13 +30,14 @@
 
   <main id="adminApp" class="hide">
     <div id="adminDataStatus" class="status" role="status">Cargando datos...</div>
-    <div class="stats"><div class="stat"><div class="n" id="statProfiles">0</div><div class="l">👥 Perfiles registrados</div></div><div class="stat"><div class="n" id="statCools">0</div><div class="l">😎 COOLs totales</div></div><div class="stat"><div class="n" id="statVisits">0</div><div class="l">👀 Visitas totales</div></div><div class="stat"><div class="n" id="statToday">0</div><div class="l">📅 Visitas hoy</div></div></div>
-    <div class="tabs"><button class="btn tab active" data-tab="coolsPane">😎 COOLs</button><button class="btn tab" data-tab="visitsPane">👀 Visitas</button><button class="btn tab" data-tab="profilesPane">👥 Perfiles</button></div>
+    <div class="stats"><div class="stat"><div class="n" id="statProfiles">0</div><div class="l">👥 Perfiles registrados</div></div><div class="stat"><div class="n" id="statCools">0</div><div class="l">😎 COOLs totales</div></div><div class="stat"><div class="n" id="statVisits">0</div><div class="l">👀 Visitas totales (sin duplicados)</div></div><div class="stat"><div class="n" id="statToday">0</div><div class="l">📅 Visitas hoy</div></div><div class="stat"><div class="n" id="statBlogToday">0</div><div class="l">📰 Blog hoy</div></div></div>
+    <div class="tabs"><button class="btn tab active" data-tab="coolsPane">😎 COOLs</button><button class="btn tab" data-tab="visitsPane">👀 Visitas</button><button class="btn tab" data-tab="blogPane">📰 Visitas al blog</button><button class="btn tab" data-tab="profilesPane">👥 Perfiles</button></div>
 
     <section id="coolsPane" class="panel tabpane active"><div class="section-head"><div><h2>😎 Quién dio COOL a quién</h2><div class="tiny">Ordenado del más reciente al más antiguo.</div></div><input id="searchCools" class="search" placeholder="Buscar nombre..."></div><div class="table-wrap"><table><thead><tr><th>Quién dio COOL</th><th></th><th>Quién lo recibió</th><th>Grupo</th><th>Fecha</th></tr></thead><tbody id="coolsBody"></tbody></table></div></section>
 
-    <section id="visitsPane" class="panel tabpane"><div class="section-head"><div><h2>👀 Visitas recientes</h2><div class="tiny">Las visitas anónimas no tienen nombre asociado.</div></div><input id="searchVisits" class="search" placeholder="Buscar visitante..."></div><div class="table-wrap"><table><thead><tr><th>Visitante</th><th>Tipo</th><th>Fecha</th></tr></thead><tbody id="visitsBody"></tbody></table></div></section>
+    <section id="visitsPane" class="panel tabpane"><div class="section-head"><div><h2>👀 Visitas recientes</h2><div class="tiny">Portada · recientes (hasta 500) · hora de Ciudad de México. Los accesos anónimos no tienen nombre.</div></div><input id="searchVisits" class="search" placeholder="Buscar visitante..."></div><div class="table-wrap"><table><thead><tr><th>Visitante</th><th>Tipo</th><th>Fecha</th></tr></thead><tbody id="visitsBody"></tbody></table></div></section>
 
+    <section id="blogPane" class="panel tabpane"><div class="section-head"><div><h2>📰 Quién entró al blog</h2><div class="tiny">Últimas 500 visitas · hora de Ciudad de México · <span id="blogTotal">0</span> visitas registradas desde la activación.</div></div><input id="searchBlog" class="search" placeholder="Buscar visitante..."></div><div class="table-wrap"><table><thead><tr><th>Visitante</th><th>Tipo</th><th>Fecha y hora</th></tr></thead><tbody id="blogBody"></tbody></table></div></section>
     <section id="profilesPane" class="panel tabpane"><div class="section-head"><div><h2>👥 Perfiles</h2><div class="tiny">Directorio administrativo.</div></div><input id="searchProfiles" class="search" placeholder="Buscar nombre, grupo o correo..."></div><div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Grupo</th><th>Correo</th><th>Ubicación</th><th>COOLs recibidos</th></tr></thead><tbody id="profilesBody"></tbody></table></div></section>
   </main>
 </div>
@@ -47,7 +48,7 @@ const client=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let profiles=[],cools=[],visits=[];
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
-function fmtDate(v){if(!v)return'';try{return new Intl.DateTimeFormat('es-MX',{dateStyle:'medium',timeStyle:'short'}).format(new Date(v))}catch{return v}}
+function fmtDate(v){if(!v)return'';try{return new Intl.DateTimeFormat('es-MX',{dateStyle:'medium',timeStyle:'medium',timeZone:'America/Mexico_City'}).format(new Date(v))}catch{return v}}
 function isToday(v){const d=new Date(v),n=new Date();return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate()}
 function showLogin(){$('loginBox').classList.remove('hide');$('adminApp').classList.add('hide');$('deniedBox').classList.add('hide');$('logoutBtn').classList.add('hide')}
 async function checkAdmin(){const {data:{session}}=await client.auth.getSession();if(!session?.user){showLogin();return}const {data,error}=await client.from('admins').select('user_id,nombre').eq('user_id',session.user.id).maybeSingle();if(error||!data){console.error('Verificación de administrador:',error);$('deniedBox').querySelector('p').textContent=error?'Falló la consulta de permisos de administrador: '+error.message:'Tu sesión funciona, pero no aparece una fila de administrador asociada con esta cuenta.';$('loginBox').classList.add('hide');$('adminApp').classList.add('hide');$('deniedBox').classList.remove('hide');$('logoutBtn').classList.remove('hide');$('deniedEmail').textContent=session.user.email||'';return}$('loginBox').classList.add('hide');$('deniedBox').classList.add('hide');$('adminApp').classList.remove('hide');$('logoutBtn').classList.remove('hide');await loadAdminData()}
@@ -55,12 +56,12 @@ async function loadAdminData(){
   const [pRes,cRes,vRes]=await Promise.all([
     client.from('perfiles').select('id,nombre,grupo,ubicacion,user_id').order('nombre'),
     client.from('cools').select('id,created_at,perfil_id,from_user_id').order('created_at',{ascending:false}),
-    client.from('visitas').select('id,created_at,user_id,nombre,tipo').order('created_at',{ascending:false})
+    client.rpc('chismoeti_visita_admin')
   ]);
   const errors=[['Perfiles',pRes.error],['COOLs',cRes.error],['Visitas',vRes.error]].filter(x=>x[1]);
   profiles=pRes.data||[];
   cools=cRes.data||[];
-  visits=vRes.data||[];
+  visits=vRes.data?.visitas||[];
   const notices=[];
   if(errors.length){
     notices.push(...errors.map(([name,error])=>name+': '+error.message));
@@ -78,8 +79,10 @@ async function loadAdminData(){
   }
   $('statProfiles').textContent=profiles.length;
   $('statCools').textContent=cools.length;
-  $('statVisits').textContent=visits.length;
-  $('statToday').textContent=visits.filter(v=>isToday(v.created_at)).length;
+  $('statVisits').textContent=vRes.data?.total??'—';
+  $('statToday').textContent=vRes.data?.hoy??'—';
+  $('statBlogToday').textContent=vRes.data?.blog_hoy??'—';
+  $('blogTotal').textContent=vRes.data?.blog_total??'—';
   const notice=$('adminDataStatus');
   notice.textContent=notices.length?'⚠️ '+notices.join(' | '):'✅ Datos del administrador cargados.';
   notice.className='status '+(notices.length?'bad':'ok');
@@ -87,10 +90,10 @@ async function loadAdminData(){
 }
 const profileById=id=>profiles.find(p=>Number(p.id)===Number(id));const profileByUser=id=>profiles.find(p=>p.user_id===id);
 function renderCools(filter=''){const q=filter.trim().toLowerCase();const rows=cools.map(c=>{const g=profileByUser(c.from_user_id),r=profileById(c.perfil_id);return{...c,giverName:g?.nombre||'(usuario sin perfil)',receiverName:r?.nombre||'(perfil no encontrado)',receiverGroup:r?.grupo||''}}).filter(r=>!q||r.giverName.toLowerCase().includes(q)||r.receiverName.toLowerCase().includes(q));$('coolsBody').innerHTML=rows.length?rows.map(r=>`<tr><td><strong>${esc(r.giverName)}</strong></td><td class="arrow">→ 😎 →</td><td><strong>${esc(r.receiverName)}</strong></td><td>${r.receiverGroup?`<span class="pill blue">Grupo ${esc(r.receiverGroup)}</span>`:''}</td><td>${esc(fmtDate(r.created_at))}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No hay resultados.</td></tr>'}
-function renderVisits(filter=''){const q=filter.trim().toLowerCase();const rows=visits.filter(v=>!q||(v.nombre||'').toLowerCase().includes(q)||(v.tipo||'').toLowerCase().includes(q));$('visitsBody').innerHTML=rows.length?rows.map(v=>`<tr><td><strong>${esc(v.nombre||'Anónimo')}</strong></td><td><span class="pill ${v.tipo==='autenticado'?'green':'gray'}">${esc(v.tipo||'anonimo')}</span></td><td>${esc(fmtDate(v.created_at))}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">No hay resultados.</td></tr>'}
+function renderVisits(filter='',section='portada'){const q=filter.trim().toLowerCase();const rows=visits.filter(v=>v.seccion===section).map(v=>({...v,displayName:(v.user_id?profileByUser(v.user_id)?.nombre:null)||v.nombre||'Anónimo'})).filter(v=>!q||v.displayName.toLowerCase().includes(q)||(v.tipo||'').toLowerCase().includes(q));$(section==='blog'?'blogBody':'visitsBody').innerHTML=rows.length?rows.map(v=>`<tr><td><strong>${esc(v.displayName)}</strong></td><td><span class="pill ${v.tipo==='autenticado'?'green':'gray'}">${esc(v.tipo||'anonimo')}</span></td><td>${esc(fmtDate(v.created_at))}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">No hay resultados.</td></tr>'}
 function renderProfiles(filter=''){const q=filter.trim().toLowerCase(),received={};for(const c of cools)received[c.perfil_id]=(received[c.perfil_id]||0)+1;const rows=profiles.filter(p=>!q||`${p.nombre||''} ${p.grupo||''} ${p.correo||''} ${p.ubicacion||''}`.toLowerCase().includes(q));$('profilesBody').innerHTML=rows.length?rows.map(p=>`<tr><td><strong>${esc(p.nombre)}</strong></td><td>${p.grupo?`<span class="pill blue">Grupo ${esc(p.grupo)}</span>`:''}</td><td>${esc(p.correo||'')}</td><td>${esc(p.ubicacion||'')}</td><td><span class="pill green">😎 ${received[p.id]||0}</span></td></tr>`).join(''):'<tr><td colspan="5" class="empty">No hay resultados.</td></tr>'}
-function renderAll(){renderCools($('searchCools').value);renderVisits($('searchVisits').value);renderProfiles($('searchProfiles').value)}
-$('searchCools').addEventListener('input',e=>renderCools(e.target.value));$('searchVisits').addEventListener('input',e=>renderVisits(e.target.value));$('searchProfiles').addEventListener('input',e=>renderProfiles(e.target.value));
+function renderAll(){renderCools($('searchCools').value);renderVisits($('searchVisits').value);renderVisits($('searchBlog').value,'blog');renderProfiles($('searchProfiles').value)}
+$('searchCools').addEventListener('input',e=>renderCools(e.target.value));$('searchVisits').addEventListener('input',e=>renderVisits(e.target.value));$('searchBlog').addEventListener('input',e=>renderVisits(e.target.value,'blog'));$('searchProfiles').addEventListener('input',e=>renderProfiles(e.target.value));
 document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));btn.classList.add('active');$(btn.dataset.tab).classList.add('active')}));
 $('loginBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){$('loginStatus').textContent='Escribe tu correo.';$('loginStatus').className='status bad';return}$('loginBtn').disabled=true;$('loginStatus').textContent='Enviando enlace...';const redirectTo=new URL('admin.html',window.location.href).href;const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:redirectTo}});$('loginBtn').disabled=false;if(error){$('loginStatus').textContent='No pude enviar el enlace: '+error.message;$('loginStatus').className='status bad';return}$('loginStatus').textContent='✅ Revisa tu correo y abre el enlace de acceso.';$('loginStatus').className='status ok'};
 $('logoutBtn').onclick=async()=>{await client.auth.signOut();location.reload()};client.auth.onAuthStateChange(()=>{setTimeout(()=>checkAdmin(),0)});checkAdmin();
